@@ -1,0 +1,356 @@
+{
+  "name": "inlog",
+  "displayName": "Inlog",
+  "description": "Capture console.log debug output and display it inline next to corresponding code in the editor",
+  "version": "0.1.0",
+  "engines": {
+    "vscode": "^1.106.0"
+  },
+  "categories": [
+    "Debuggers",
+    "Other"
+  ],
+  "keywords": [
+    "console",
+    "log",
+    "inline",
+    "debug",
+    "logging"
+  ],
+  "activationEvents": [
+    "onStartupFinished",
+    "onCommand:inlog.toggleGlobal"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "inlog.toggleGlobal",
+        "title": "Toggle Inline Logs (Global)",
+        "category": "Inlog",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "inlog.toggleFile",
+        "title": "Toggle Inline Logs (Current File)",
+        "category": "Inlog",
+        "icon": "$(file)"
+      },
+      {
+        "command": "inlog.clearAll",
+        "title": "Clear All Logs",
+        "category": "Inlog",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "inlog.clearFile",
+        "title": "Clear Logs for Current File",
+        "category": "Inlog",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "inlog.focusTimeline",
+        "title": "Open Timeline View",
+        "category": "Inlog",
+        "icon": "$(timeline-open)"
+      },
+      {
+        "command": "inlog.pinLog",
+        "title": "Pin / Unpin Log",
+        "category": "Inlog",
+        "icon": "$(pin)"
+      },
+      {
+        "command": "inlog.unpinLog",
+        "title": "Unpin Log",
+        "category": "Inlog",
+        "icon": "$(pinned)"
+      },
+      {
+        "command": "inlog.copyLogValue",
+        "title": "Copy Log Value",
+        "category": "Inlog",
+        "icon": "$(clippy)"
+      },
+      {
+        "command": "inlog.filterByType",
+        "title": "Filter Logs by Type",
+        "category": "Inlog",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "inlog.filterByKeyword",
+        "title": "Filter Logs by Keyword",
+        "category": "Inlog",
+        "icon": "$(search)"
+      },
+      {
+        "command": "inlog.refreshTimeline",
+        "title": "Refresh Timeline",
+        "category": "Inlog",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "inlog.expandLogInline",
+        "title": "Expand / Collapse Inline Log",
+        "category": "Inlog"
+      },
+      {
+        "command": "inlog.goToLogSource",
+        "title": "Go to Log Source",
+        "category": "Inlog",
+        "icon": "$(go-to-file)"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "inlogSidebar",
+          "title": "Inlog",
+          "icon": "media/inlog-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "inlogSidebar": [
+        {
+          "id": "inlogTimeline",
+          "name": "Timeline"
+        },
+        {
+          "id": "inlogPinned",
+          "name": "Pinned Logs"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "inlog.clearAll",
+          "when": "view == inlogTimeline",
+          "group": "navigation"
+        },
+        {
+          "command": "inlog.refreshTimeline",
+          "when": "view == inlogTimeline",
+          "group": "navigation"
+        },
+        {
+          "command": "inlog.filterByType",
+          "when": "view == inlogTimeline",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "inlog.copyLogValue",
+          "when": "viewItem == logEntry",
+          "group": "inline"
+        },
+        {
+          "command": "inlog.pinLog",
+          "when": "viewItem == logEntry",
+          "group": "inline"
+        },
+        {
+          "command": "inlog.goToLogSource",
+          "when": "viewItem == logEntry",
+          "group": "inline"
+        },
+        {
+          "command": "inlog.unpinLog",
+          "when": "viewItem == pinnedLogEntry",
+          "group": "inline"
+        },
+        {
+          "command": "inlog.copyLogValue",
+          "when": "viewItem == pinnedLogEntry",
+          "group": "inline"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Inlog",
+      "properties": {
+        "inlog.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable or disable inline log display globally."
+        },
+        "inlog.showDecorations": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show inline decorations next to code lines."
+        },
+        "inlog.persistLogs": {
+          "type": "boolean",
+          "default": false,
+          "description": "Persist captured logs between VS Code sessions."
+        },
+        "inlog.maxLogs": {
+          "type": "number",
+          "default": 2000,
+          "minimum": 100,
+          "maximum": 50000,
+          "description": "Maximum number of log entries to keep in memory."
+        },
+        "inlog.maxInlineLength": {
+          "type": "number",
+          "default": 120,
+          "minimum": 20,
+          "maximum": 500,
+          "description": "Maximum character length for inline log preview."
+        },
+        "inlog.colorCoded": {
+          "type": "boolean",
+          "default": true,
+          "description": "Color-code inline logs by type (error=red, warn=yellow, …)."
+        },
+        "inlog.enableSourceMaps": {
+          "type": "boolean",
+          "default": true,
+          "description": "Resolve source maps for bundled projects (React, Next.js, …)."
+        },
+        "inlog.autoScrollTimeline": {
+          "type": "boolean",
+          "default": true,
+          "description": "Auto-reveal newest entry in the Timeline view."
+        },
+        "inlog.supportedLogMethods": {
+          "type": "array",
+          "default": [
+            "log",
+            "error",
+            "warn",
+            "info",
+            "debug"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "Console methods to capture (add custom logger names here)."
+        },
+        "inlog.debounceMs": {
+          "type": "number",
+          "default": 80,
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "Debounce interval (ms) for refreshing inline decorations – higher = less editor lag."
+        }
+      }
+    },
+    "colors": [
+      {
+        "id": "inlog.logForeground",
+        "description": "Foreground for console.log decorations",
+        "defaults": {
+          "dark": "#9CDCFE",
+          "light": "#0451A5",
+          "highContrast": "#9CDCFE"
+        }
+      },
+      {
+        "id": "inlog.logBackground",
+        "description": "Background for console.log decorations",
+        "defaults": {
+          "dark": "#1e1e1e80",
+          "light": "#ffffff80",
+          "highContrast": "#00000080"
+        }
+      },
+      {
+        "id": "inlog.errorForeground",
+        "description": "Foreground for console.error decorations",
+        "defaults": {
+          "dark": "#F48771",
+          "light": "#CD3131",
+          "highContrast": "#F48771"
+        }
+      },
+      {
+        "id": "inlog.errorBackground",
+        "description": "Background for console.error decorations",
+        "defaults": {
+          "dark": "#5c1a1a60",
+          "light": "#fce4e460",
+          "highContrast": "#5c1a1a80"
+        }
+      },
+      {
+        "id": "inlog.warnForeground",
+        "description": "Foreground for console.warn decorations",
+        "defaults": {
+          "dark": "#CCA700",
+          "light": "#BF8803",
+          "highContrast": "#CCA700"
+        }
+      },
+      {
+        "id": "inlog.warnBackground",
+        "description": "Background for console.warn decorations",
+        "defaults": {
+          "dark": "#5c4b1a60",
+          "light": "#fff8e160",
+          "highContrast": "#5c4b1a80"
+        }
+      },
+      {
+        "id": "inlog.infoForeground",
+        "description": "Foreground for console.info decorations",
+        "defaults": {
+          "dark": "#75BEFF",
+          "light": "#1A85FF",
+          "highContrast": "#75BEFF"
+        }
+      },
+      {
+        "id": "inlog.infoBackground",
+        "description": "Background for console.info decorations",
+        "defaults": {
+          "dark": "#1a3c5c60",
+          "light": "#e0f0ff60",
+          "highContrast": "#1a3c5c80"
+        }
+      },
+      {
+        "id": "inlog.debugForeground",
+        "description": "Foreground for console.debug decorations",
+        "defaults": {
+          "dark": "#B5CEA8",
+          "light": "#098658",
+          "highContrast": "#B5CEA8"
+        }
+      },
+      {
+        "id": "inlog.debugBackground",
+        "description": "Background for console.debug decorations",
+        "defaults": {
+          "dark": "#1a3c1a60",
+          "light": "#e6f6e660",
+          "highContrast": "#1a3c1a80"
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile && npm run lint",
+    "lint": "eslint src",
+    "test": "vscode-test"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "22.x",
+    "@types/vscode": "^1.106.0",
+    "@vscode/test-cli": "^0.0.12",
+    "@vscode/test-electron": "^2.5.2",
+    "eslint": "^9.39.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.56.1"
+  },
+  "dependencies": {
+    "source-map": "^0.7.4"
+  }
+}
